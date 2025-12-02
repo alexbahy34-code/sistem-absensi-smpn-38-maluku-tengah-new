@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISMANTIK - SMPN 38 Maluku Tengah</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js untuk Grafik -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Google Font (Noto Sans) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Noto Sans', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        /* Kustomisasi Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
+
+    <!-- NAVBAR -->
+    <nav class="bg-gradient-to-r from-blue-700 to-blue-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <!-- Logo & Title -->
+            <div class="flex items-center space-x-3">
+                <div class="bg-white p-1 rounded-full shadow-md">
+                    <img src="https://i.ibb.co.com/PZ2gPKRW/pngegg.png" alt="Logo" class="h-10 w-10 object-contain" onerror="this.src='https://via.placeholder.com/40'">
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">SMP NEGERI 38</h1>
+                    <p class="text-xs text-blue-200">Maluku Tengah • 2025</p>
+                </div>
+            </div>
+
+            <!-- Desktop Menu -->
+            <div class="hidden md:flex items-center space-x-1" id="desktop-menu">
+                <button onclick="app.navigate('dashboard')" class="px-3 py-2 rounded hover:bg-blue-600 transition flex items-center gap-2 text-sm font-medium">
+                    <i class="ph ph-chart-bar text-lg"></i> Dashboard
+                </button>
+                <button onclick="app.navigate('report')" class="px-3 py-2 rounded hover:bg-blue-600 transition flex items-center gap-2 text-sm font-medium">
+                    <i class="ph ph-file-csv text-lg"></i> Laporan
+                </button>
+                
+                <!-- Admin Only Menus (Hidden by default) -->
+                <div id="admin-links" class="hidden flex space-x-1">
+                    <button onclick="app.navigate('input')" class="px-3 py-2 rounded hover:bg-blue-600 transition flex items-center gap-2 text-sm font-medium">
+                        <i class="ph ph-pencil-simple text-lg"></i> Input Absen
+                    </button>
+                    <button onclick="app.navigate('teachers')" class="px-3 py-2 rounded hover:bg-blue-600 transition flex items-center gap-2 text-sm font-medium">
+                        <i class="ph ph-users text-lg"></i> Data Guru
+                    </button>
+                </div>
+            </div>
+
+            <!-- Login/Logout Button -->
+            <div>
+                <button id="btn-login" onclick="app.showLoginModal()" class="bg-white text-blue-800 hover:bg-blue-100 px-4 py-1.5 rounded-full text-sm font-bold transition shadow-md flex items-center gap-2">
+                    <i class="ph ph-sign-in"></i> Login Pimpinan
+                </button>
+                <button id="btn-logout" onclick="app.logout()" class="hidden bg-red-500 hover:bg-red-600 text-white px-4 py-1.5 rounded-full text-sm font-bold transition shadow-md flex items-center gap-2">
+                    <i class="ph ph-sign-out"></i> Keluar
+                </button>
+                
+                <!-- Mobile Menu Toggle -->
+                <button class="md:hidden ml-2 text-white p-2" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+                    <i class="ph ph-list text-2xl"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu Dropdown -->
+        <div id="mobile-menu" class="hidden bg-blue-800 border-t border-blue-600 md:hidden p-4 space-y-2">
+            <button onclick="app.navigate('dashboard'); document.getElementById('mobile-menu').classList.add('hidden')" class="block w-full text-left py-2 px-2 hover:bg-blue-700 rounded text-white">Dashboard</button>
+            <button onclick="app.navigate('report'); document.getElementById('mobile-menu').classList.add('hidden')" class="block w-full text-left py-2 px-2 hover:bg-blue-700 rounded text-white">Laporan</button>
+            <div id="mobile-admin-links" class="hidden space-y-2">
+                 <button onclick="app.navigate('input'); document.getElementById('mobile-menu').classList.add('hidden')" class="block w-full text-left py-2 px-2 hover:bg-blue-700 rounded text-white">Input Absen</button>
+                 <button onclick="app.navigate('teachers'); document.getElementById('mobile-menu').classList.add('hidden')" class="block w-full text-left py-2 px-2 hover:bg-blue-700 rounded text-white">Data Guru</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="container mx-auto px-4 py-8 flex-grow">
+        
+        <!-- Loading State -->
+        <div id="loading-screen" class="flex flex-col items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-700 mb-4"></div>
+            <p class="text-gray-500 animate-pulse">Memuat Data Sismantik...</p>
+        </div>
+
+        <!-- VIEW: DASHBOARD -->
+        <div id="view-dashboard" class="hidden fade-in space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-center bg-gradient-to-r from-blue-50 to-white">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Dashboard Kehadiran</h2>
+                    <p class="text-gray-500">Ringkasan statistik kehadiran guru.</p>
+                </div>
+                <div class="mt-2 md:mt-0">
+                    <span class="text-sm font-semibold bg-blue-100 text-blue-700 px-3 py-1 rounded-full">Tahun Ajaran 2025</span>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                    <div class="bg-blue-600 p-3 rounded-full text-white"><i class="ph ph-users text-2xl"></i></div>
+                    <div><p class="text-xs font-bold text-gray-500 uppercase">Total Guru</p><p class="text-2xl font-bold" id="stat-total-guru">0</p></div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                    <div class="bg-green-500 p-3 rounded-full text-white"><i class="ph ph-check-circle text-2xl"></i></div>
+                    <div><p class="text-xs font-bold text-gray-500 uppercase">Hadir</p><p class="text-2xl font-bold" id="stat-hadir">0%</p></div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                    <div class="bg-yellow-500 p-3 rounded-full text-white"><i class="ph ph-warning-circle text-2xl"></i></div>
+                    <div><p class="text-xs font-bold text-gray-500 uppercase">Sakit/Ijin</p><p class="text-2xl font-bold" id="stat-si">0</p></div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                    <div class="bg-red-500 p-3 rounded-full text-white"><i class="ph ph-x-circle text-2xl"></i></div>
+                    <div><p class="text-xs font-bold text-gray-500 uppercase">Alpa</p><p class="text-2xl font-bold" id="stat-alpa">0</p></div>
+                </div>
+            </div>
+
+            <!-- Charts Area -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Pie Chart -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4">Komposisi Kehadiran (Total)</h3>
+                    <div class="h-64 relative w-full flex justify-center">
+                        <canvas id="chart-pie"></canvas>
+                    </div>
+                </div>
+                <!-- Bar Chart -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4">Top 5 Guru Paling Rajin</h3>
+                    <div class="h-64 relative w-full">
+                        <canvas id="chart-bar"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: INPUT ABSEN (Admin) -->
+        <div id="view-input" class="hidden fade-in max-w-4xl mx-auto">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <div class="flex items-center gap-2 mb-6 text-blue-800">
+                    <i class="ph ph-calendar-plus text-3xl"></i>
+                    <h2 class="text-2xl font-bold">Input Absensi Harian</h2>
+                </div>
+                
+                <div class="bg-blue-50 p-4 rounded-lg mb-6 flex flex-col md:flex-row justify-between items-end gap-4">
+                    <div class="w-full md:w-auto">
+                        <label class="block text-sm font-bold text-blue-900 mb-1">Pilih Tanggal</label>
+                        <input type="date" id="input-date" class="w-full md:w-64 border-2 border-blue-200 rounded px-3 py-2 focus:border-blue-500 outline-none">
+                    </div>
+                    <button onclick="app.loadDailyAttendance()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded font-semibold text-sm">
+                        Muat Data
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-lg border border-gray-200">
+                    <table class="w-full text-left bg-white">
+                        <thead class="bg-gray-100 text-gray-600 text-sm uppercase">
+                            <tr>
+                                <th class="p-4 border-b">Nama Guru</th>
+                                <th class="p-4 border-b text-center w-24">Hadir</th>
+                                <th class="p-4 border-b text-center w-24">Sakit</th>
+                                <th class="p-4 border-b text-center w-24">Ijin</th>
+                                <th class="p-4 border-b text-center w-24">Alpa</th>
+                            </tr>
+                        </thead>
+                        <tbody id="input-table-body" class="divide-y divide-gray-100">
+                            <!-- Rows generated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-6 flex justify-end">
+                    <button onclick="app.saveAttendance()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg flex items-center gap-2 transition hover:scale-105">
+                        <i class="ph ph-floppy-disk text-xl"></i> Simpan Data Absen
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: DATA GURU (Admin) -->
+        <div id="view-teachers" class="hidden fade-in max-w-4xl mx-auto space-y-6">
+            <div class="flex justify-between items-center">
+                <h2 class="text-2xl font-bold text-gray-800">Manajemen Data Guru</h2>
+                <button onclick="document.getElementById('import-panel').classList.toggle('hidden')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2">
+                    <i class="ph ph-upload-simple"></i> Upload Excel (Text)
+                </button>
+            </div>
+
+            <!-- Import Panel -->
+            <div id="import-panel" class="hidden bg-white p-4 rounded-xl border border-green-200 shadow-md">
+                <h3 class="font-bold text-gray-700 mb-2">Tambah Banyak Guru (Copy-Paste)</h3>
+                <p class="text-xs text-gray-500 mb-2">Salin nama guru dari Excel dan tempel di sini (satu nama per baris).</p>
+                <textarea id="import-text" class="w-full border p-2 rounded h-32 text-sm focus:ring-2 focus:ring-green-500 outline-none" placeholder="Budi Santoso&#10;Siti Aminah&#10;..."></textarea>
+                <div class="mt-2 flex justify-end gap-2">
+                    <button onclick="document.getElementById('import-panel').classList.add('hidden')" class="text-gray-500 px-3 py-1 text-sm">Batal</button>
+                    <button onclick="app.bulkImportTeachers()" class="bg-green-600 text-white px-4 py-1 rounded text-sm font-bold">Proses</button>
+                </div>
+            </div>
+
+            <!-- Add Teacher & List -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <div class="flex gap-2 mb-6">
+                    <input type="text" id="new-teacher-name" placeholder="Nama Guru Baru..." class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <button onclick="app.addTeacher()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700 flex items-center gap-1">
+                        <i class="ph ph-plus-circle"></i> Tambah
+                    </button>
+                </div>
+
+                <ul id="teacher-list" class="divide-y divide-gray-100">
+                    <!-- List generated by JS -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- VIEW: LAPORAN -->
+        <div id="view-report" class="hidden fade-in space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Laporan Rekapitulasi</h2>
+                    <p class="text-gray-500 text-sm">Pilih bulan untuk mengunduh rekap.</p>
+                </div>
+                <div class="flex items-center gap-3 w-full md:w-auto">
+                    <input type="month" id="report-month" class="border border-gray-300 rounded-lg px-3 py-2 text-gray-700 outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="app.downloadReport()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-bold shadow-sm transition">
+                        <i class="ph ph-download-simple"></i> Download Excel
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="bg-blue-800 text-white">
+                        <tr>
+                            <th class="p-4">No</th>
+                            <th class="p-4">Nama Guru</th>
+                            <th class="p-4 text-center bg-green-600">Hadir</th>
+                            <th class="p-4 text-center bg-yellow-600">Sakit</th>
+                            <th class="p-4 text-center bg-blue-600">Ijin</th>
+                            <th class="p-4 text-center bg-red-600">Alpa</th>
+                            <th class="p-4 text-center">Persentase</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-table-body" class="divide-y divide-gray-100">
+                        <!-- Generated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="text-center text-gray-400 text-sm py-8 border-t border-gray-200 bg-white">
+        <p class="font-semibold">&copy; 2025 SMP Negeri 38 Maluku Tengah</p>
+        <p class="text-xs mt-1">Sistem Informasi Manajemen Absensi Digital (Sismantik)</p>
+    </footer>
+
+    <!-- LOGIN MODAL -->
+    <div id="login-modal" class="fixed inset-0 bg-black/60 z-[60] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 animate-fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-800">Login Pimpinan</h2>
+                <button onclick="app.hideLoginModal()" class="text-gray-400 hover:text-gray-600"><i class="ph ph-x text-2xl"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); app.handleLogin();">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="password-input" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Masukkan password...">
+                    <p id="login-error" class="text-red-500 text-sm mt-1 hidden">Password salah!</p>
+                </div>
+                <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2 rounded-lg transition shadow-md">Masuk</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Konfigurasi Firebase & App ID (Global)
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smpn38mt-default';
+        
+        // Init Firebase
+        const firebaseApp = initializeApp(firebaseConfig);
+        const auth = getAuth(firebaseApp);
+        const db = getFirestore(firebaseApp);
+
+        // --- APP LOGIC ---
+        const ADMIN_PASSWORD = "smpn38mt";
+        let currentUser = null;
+        let isAdmin = false;
+        let teachersData = [];
+        let attendanceData = {};
+        
+        // Charts Instances
+        let pieChartInstance = null;
+        let barChartInstance = null;
+
+        // Global App Object
+        window.app = {
+            // Navigation
+            navigate: (viewId) => {
+                // Hide all views
+                document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+                // Show selected view
+                document.getElementById(`view-${viewId}`).classList.remove('hidden');
+                
+                // Refresh data based on view
+                if(viewId === 'dashboard') app.renderCharts();
+                if(viewId === 'report') app.renderReport();
+                if(viewId === 'input') {
+                    document.getElementById('input-date').value = new Date().toISOString().split('T')[0];
+                    app.loadDailyAttendance();
+                }
+            },
+
+            // Auth UI
+            showLoginModal: () => {
+                document.getElementById('login-modal').classList.remove('hidden');
+                document.getElementById('password-input').value = '';
+                document.getElementById('login-error').classList.add('hidden');
+            },
+            hideLoginModal: () => document.getElementById('login-modal').classList.add('hidden'),
+            
+            handleLogin: () => {
+                const pass = document.getElementById('password-input').value;
+                if(pass === ADMIN_PASSWORD) {
+                    isAdmin = true;
+                    app.hideLoginModal();
+                    app.updateAdminUI();
+                    alert("Login Berhasil! Selamat datang Pimpinan.");
+                } else {
+                    document.getElementById('login-error').classList.remove('hidden');
+                }
+            },
+
+            logout: () => {
+                isAdmin = false;
+                app.updateAdminUI();
+                app.navigate('dashboard');
+                alert("Anda telah keluar.");
+            },
+
+            updateAdminUI: () => {
+                const adminEls = document.querySelectorAll('#admin-links, #mobile-admin-links');
+                const btnLogin = document.getElementById('btn-login');
+                const btnLogout = document.getElementById('btn-logout');
+
+                if(isAdmin) {
+                    adminEls.forEach(el => el.classList.remove('hidden'));
+                    btnLogin.classList.add('hidden');
+                    btnLogout.classList.remove('hidden');
+                } else {
+                    adminEls.forEach(el => el.classList.add('hidden'));
+                    btnLogin.classList.remove('hidden');
+                    btnLogout.classList.add('hidden');
+                }
+            },
+
+            // Data Operations: Teachers
+            addTeacher: async () => {
+                const nameInput = document.getElementById('new-teacher-name');
+                const name = nameInput.value.trim();
+                if(!name) return;
+                
+                const id = Date.now().toString();
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'teachers', id), {
+                        name: name,
+                        joinedAt: new Date().toISOString()
+                    });
+                    nameInput.value = '';
+                } catch(e) { console.error(e); alert("Gagal menambah guru"); }
+            },
+
+            deleteTeacher: async (id) => {
+                if(!confirm("Hapus guru ini? Data absen lama mungkin tetap ada.")) return;
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'teachers', id));
+                } catch(e) { console.error(e); alert("Gagal menghapus"); }
+            },
+
+            bulkImportTeachers: async () => {
+                const text = document.getElementById('import-text').value;
+                const lines = text.split('\n');
+                let count = 0;
+                for(let line of lines) {
+                    const name = line.trim();
+                    if(name) {
+                        const id = (Date.now() + Math.random()).toString().replace('.','');
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'teachers', id), {
+                            name: name, joinedAt: new Date().toISOString()
+                        });
+                        count++;
+                    }
+                }
+                alert(`Berhasil impor ${count} guru.`);
+                document.getElementById('import-text').value = '';
+                document.getElementById('import-panel').classList.add('hidden');
+            },
+
+            // Data Operations: Attendance
+            loadDailyAttendance: () => {
+                const date = document.getElementById('input-date').value;
+                const tbody = document.getElementById('input-table-body');
+                tbody.innerHTML = '';
+
+                // Get existing data for date or default to 'H'
+                const dayData = attendanceData[date] || {};
+
+                if(teachersData.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-400">Belum ada data guru.</td></tr>';
+                    return;
+                }
+
+                teachersData.forEach(t => {
+                    const status = dayData[t.id] || 'H'; // Default Hadir
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-blue-50 transition border-b border-gray-100";
+                    tr.innerHTML = `
+                        <td class="p-3 font-medium text-gray-800">${t.name}</td>
+                        ${['H','S','I','A'].map(code => `
+                            <td class="p-3 text-center">
+                                <label class="cursor-pointer flex justify-center items-center h-full w-full">
+                                    <input type="radio" name="status-${t.id}" value="${code}" ${status === code ? 'checked' : ''} 
+                                    class="w-5 h-5 cursor-pointer accent-blue-600">
+                                </label>
+                            </td>
+                        `).join('')}
+                    `;
+                    tbody.appendChild(tr);
+                });
+            },
+
+            saveAttendance: async () => {
+                const date = document.getElementById('input-date').value;
+                if(!date) return alert("Pilih tanggal dulu");
+                
+                const dataToSave = {};
+                teachersData.forEach(t => {
+                    const radios = document.getElementsByName(`status-${t.id}`);
+                    for(let r of radios) {
+                        if(r.checked) dataToSave[t.id] = r.value;
+                    }
+                });
+
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance', date), dataToSave);
+                    alert("Data absensi tersimpan!");
+                } catch(e) { console.error(e); alert("Gagal menyimpan"); }
+            },
+
+            // Render Functions
+            renderTeacherList: () => {
+                const list = document.getElementById('teacher-list');
+                list.innerHTML = '';
+                if(teachersData.length === 0) {
+                    list.innerHTML = '<p class="text-center text-gray-400 py-4">Belum ada guru.</p>';
+                    return;
+                }
+                teachersData.forEach(t => {
+                    const li = document.createElement('li');
+                    li.className = "py-3 flex justify-between items-center group hover:bg-gray-50 px-2 rounded";
+                    li.innerHTML = `
+                        <span class="text-gray-800 font-medium">${t.name}</span>
+                        <button onclick="app.deleteTeacher('${t.id}')" class="text-red-300 hover:text-red-500 transition">
+                            <i class="ph ph-trash text-xl"></i>
+                        </button>
+                    `;
+                    list.appendChild(li);
+                });
+            },
+
+            renderCharts: () => {
+                // Calculate Stats
+                let h=0, s=0, i=0, a=0;
+                Object.values(attendanceData).forEach(day => {
+                    Object.values(day).forEach(stat => {
+                        if(stat==='H') h++;
+                        if(stat==='S') s++;
+                        if(stat==='I') i++;
+                        if(stat==='A') a++;
+                    });
+                });
+                const total = h+s+i+a;
+                
+                // Update text stats
+                document.getElementById('stat-total-guru').innerText = teachersData.length;
+                document.getElementById('stat-hadir').innerText = total ? Math.round((h/total)*100) + '%' : '0%';
+                document.getElementById('stat-si').innerText = s+i;
+                document.getElementById('stat-alpa').innerText = a;
+
+                // --- PIE CHART ---
+                const ctxPie = document.getElementById('chart-pie').getContext('2d');
+                if(pieChartInstance) pieChartInstance.destroy();
+                pieChartInstance = new Chart(ctxPie, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Hadir', 'Sakit', 'Ijin', 'Alpa'],
+                        datasets: [{
+                            data: [h, s, i, a],
+                            backgroundColor: ['#22c55e', '#eab308', '#3b82f6', '#ef4444'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '70%' }
+                });
+
+                // --- BAR CHART (Top 5) ---
+                const teacherStats = teachersData.map(t => {
+                    let count = 0;
+                    Object.values(attendanceData).forEach(day => { if(day[t.id] === 'H') count++; });
+                    return { name: t.name, hadir: count };
+                }).sort((a,b) => b.hadir - a.hadir).slice(0, 5);
+
+                const ctxBar = document.getElementById('chart-bar').getContext('2d');
+                if(barChartInstance) barChartInstance.destroy();
+                barChartInstance = new Chart(ctxBar, {
+                    type: 'bar',
+                    data: {
+                        labels: teacherStats.map(x => x.name),
+                        datasets: [{
+                            label: 'Jumlah Kehadiran',
+                            data: teacherStats.map(x => x.hadir),
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 5
+                        }]
+                    },
+                    options: { 
+                        indexAxis: 'y', 
+                        responsive: true, 
+                        maintainAspectRatio: false,
+                        scales: { x: { beginAtZero: true, grid: { display: false } } }
+                    }
+                });
+            },
+
+            renderReport: () => {
+                const month = document.getElementById('report-month').value || new Date().toISOString().slice(0,7);
+                document.getElementById('report-month').value = month;
+                const tbody = document.getElementById('report-table-body');
+                tbody.innerHTML = '';
+
+                teachersData.forEach((t, idx) => {
+                    let h=0, s=0, i=0, a=0;
+                    Object.keys(attendanceData).forEach(dateStr => {
+                        if(dateStr.startsWith(month)) {
+                            const code = attendanceData[dateStr][t.id];
+                            if(code === 'H') h++;
+                            else if(code === 'S') s++;
+                            else if(code === 'I') i++;
+                            else if(code === 'A') a++;
+                        }
+                    });
+                    const total = h+s+i+a;
+                    const pct = total ? Math.round((h/total)*100) : 0;
+                    
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-gray-50 border-b border-gray-100";
+                    tr.innerHTML = `
+                        <td class="p-4 text-gray-500 w-12">${idx + 1}</td>
+                        <td class="p-4 font-medium text-gray-800">${t.name}</td>
+                        <td class="p-4 text-center font-bold text-green-600">${h}</td>
+                        <td class="p-4 text-center font-bold text-yellow-600">${s}</td>
+                        <td class="p-4 text-center font-bold text-blue-600">${i}</td>
+                        <td class="p-4 text-center font-bold text-red-600">${a}</td>
+                        <td class="p-4 text-center">
+                            <span class="px-2 py-1 rounded-full text-xs font-bold ${pct >= 90 ? 'bg-green-100 text-green-800' : pct >= 70 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}">
+                                ${pct}%
+                            </span>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            },
+            
+            downloadReport: () => {
+                const month = document.getElementById('report-month').value;
+                const rows = [["No", "Nama Guru", "Hadir", "Sakit", "Ijin", "Alpa", "Persentase"]];
+                
+                // Re-calculate simply for export (could utilize rendered data but simpler to recalc)
+                teachersData.forEach((t, idx) => {
+                    let h=0, s=0, i=0, a=0;
+                    Object.keys(attendanceData).forEach(dateStr => {
+                        if(dateStr.startsWith(month)) {
+                            const code = attendanceData[dateStr][t.id];
+                            if(code === 'H') h++; else if(code === 'S') s++; else if(code === 'I') i++; else if(code === 'A') a++;
+                        }
+                    });
+                    const total = h+s+i+a;
+                    const pct = total ? Math.round((h/total)*100) + '%' : '0%';
+                    rows.push([idx+1, `"${t.name}"`, h, s, i, a, pct]);
+                });
+
+                const csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `Laporan_SMPN38_${month}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            }
+        };
+
+        // --- AUTH & INIT ---
+        async function initAuth() {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        }
+        
+        initAuth();
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                // Setup Listeners
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'teachers'), (snap) => {
+                    teachersData = snap.docs.map(d => ({id: d.id, ...d.data()})).sort((a,b) => a.name.localeCompare(b.name));
+                    app.renderTeacherList();
+                    app.renderCharts();
+                    document.getElementById('loading-screen').classList.add('hidden');
+                    app.navigate(window.currentView || 'dashboard');
+                });
+                
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'attendance'), (snap) => {
+                    attendanceData = {};
+                    snap.docs.forEach(d => attendanceData[d.id] = d.data());
+                    app.renderCharts(); // Update stats real-time
+                });
+            }
+        });
+
+    </script>
+</body>
+</html>
